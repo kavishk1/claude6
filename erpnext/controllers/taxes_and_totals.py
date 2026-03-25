@@ -26,10 +26,12 @@ from erpnext.utilities.regional import temporary_flag
 class calculate_taxes_and_totals:
 	def __init__(self, doc: Document):
 		self.doc = doc
-		frappe.flags.round_off_applicable_accounts = (
-			get_round_off_applicable_accounts(self.doc.company, []) or []
-		)
-		frappe.flags.round_row_wise_tax = frappe.get_single_value("Accounts Settings", "round_row_wise_tax")
+		self.round_off_applicable_accounts = get_round_off_applicable_accounts(self.doc.company, []) or []
+		self.round_row_wise_tax = frappe.get_single_value("Accounts Settings", "round_row_wise_tax")
+
+		# Keep backward-compatible global flags for external code that reads them
+		frappe.flags.round_off_applicable_accounts = self.round_off_applicable_accounts
+		frappe.flags.round_row_wise_tax = self.round_row_wise_tax
 
 		self._items = self.filter_rows() if self.doc.doctype == "Quotation" else self.doc.get("items")
 		self.calculate()
@@ -368,9 +370,9 @@ class calculate_taxes_and_totals:
 			return tax.rate
 
 	def calculate_net_total(self):
-		self.doc.total_qty = (
-			self.doc.total
-		) = self.doc.base_total = self.doc.net_total = self.doc.base_net_total = 0.0
+		self.doc.total_qty = self.doc.total = self.doc.base_total = self.doc.net_total = (
+			self.doc.base_net_total
+		) = 0.0
 
 		for item in self._items:
 			self.doc.total += item.amount
@@ -416,7 +418,7 @@ class calculate_taxes_and_totals:
 				current_net_amount, current_tax_amount = self.get_current_tax_and_net_amount(
 					item, tax, item_tax_map
 				)
-				if frappe.flags.round_row_wise_tax:
+				if self.round_row_wise_tax:
 					current_tax_amount = flt(current_tax_amount, tax.precision("tax_amount"))
 					current_net_amount = flt(current_net_amount, tax.precision("net_amount"))
 
@@ -620,7 +622,7 @@ class calculate_taxes_and_totals:
 		)
 
 	def round_off_totals(self, tax):
-		if tax.account_head in frappe.flags.round_off_applicable_accounts:
+		if tax.account_head in self.round_off_applicable_accounts:
 			tax.tax_amount = round(tax.tax_amount, 0)
 			tax.tax_amount_after_discount_amount = round(tax.tax_amount_after_discount_amount, 0)
 
@@ -632,7 +634,7 @@ class calculate_taxes_and_totals:
 
 	def round_off_base_values(self, tax):
 		# Round off to nearest integer based on regional settings
-		if tax.account_head in frappe.flags.round_off_applicable_accounts:
+		if tax.account_head in self.round_off_applicable_accounts:
 			tax.base_tax_amount = round(tax.base_tax_amount, 0)
 			tax.base_tax_amount_after_discount_amount = round(tax.base_tax_amount_after_discount_amount, 0)
 
@@ -964,8 +966,7 @@ class calculate_taxes_and_totals:
 			and self.doc.return_against
 			and not self.doc.update_outstanding_for_self
 			and not self.doc.get("is_pos")
-			or self.is_internal_invoice()
-		):
+		) or self.is_internal_invoice():
 			# Do not calculate the outstanding amount for a return invoice if 'update_outstanding_for_self' is not enabled.
 			self.doc.outstanding_amount = 0
 			return

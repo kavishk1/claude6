@@ -214,8 +214,8 @@ erpnext.PointOfSale.Payment = class {
 
 				me.selected_mode = me[`${mode}_control`];
 				const mode_clicked_amount = mode_clicked.find(`.${mode}-amount`).get(0);
-				if (!mode_clicked_amount.innerHTML) {
-					mode_clicked_amount.innerHTML = format_currency(0, me.events.get_frm().doc.currency);
+				if (!mode_clicked_amount.textContent) {
+					mode_clicked_amount.textContent = format_currency(0, me.events.get_frm().doc.currency);
 				}
 				me.auto_set_remaining_amount();
 			}
@@ -387,7 +387,7 @@ erpnext.PointOfSale.Payment = class {
 		for (let i = 0; i < payment_methods.length; i++) {
 			const mode = payment_methods.get(i).getAttribute("data-mode");
 			if (this[`${mode}_control`]?.value === 0) {
-				this.$payment_modes.find(`.${mode}-amount`).get(0).innerHTML = "";
+				this.$payment_modes.find(`.${mode}-amount`).get(0).textContent = "";
 			}
 		}
 	}

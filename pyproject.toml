@@ -6,17 +6,24 @@ authors = [
 description = "Open Source ERP"
 requires-python = ">=3.14"
 readme = "README.md"
+license = {text = "GPL-3.0"}
 dynamic = ["version"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "License :: OSI Approved :: GNU General Public License v3 (GPLv3)",
+    "Programming Language :: Python :: 3",
+    "Topic :: Office/Business",
+]
 dependencies = [
     # Core dependencies
     "Unidecode~=1.4.0",
-    "barcodenumber~=0.5.0",
+    "barcodenumber~=0.5.0",  # unmaintained; used only in stock/doctype/item/item.py for barcode validation
     "rapidfuzz~=3.14.3",
-    "holidays~=0.87",
+    "holidays~=0.93",
 
     # integration dependencies
     "googlemaps~=4.10.0",
-    "plaid-python~=7.2.1",
+    "plaid-python~=38.4.0",
     "python-youtube~=0.9.8",
 
     # Not used directly - required by PyQRCode for PNG generation
@@ -42,7 +49,7 @@ frappe = ">=17.0.0-dev,<18.0.0"
 
 [tool.ruff]
 line-length = 110
-target-version = "py310"
+target-version = "py313"  # highest version Ruff currently supports; bump when Ruff adds py314
 
 [tool.ruff.lint]
 select = [

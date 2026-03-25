@@ -178,15 +178,24 @@ def update_linked_dunnings(doc, previous_outstanding_amount):
 	if not dunnings:
 		return
 
-	dunnings = [frappe.get_doc("Dunning", dunning.name) for dunning in dunnings]
+	dunning_names = [d.name for d in dunnings]
+
+	# Batch-fetch overdue payments for all dunnings at once (avoids N+1)
+	overdue_payments = frappe.get_all(
+		"Overdue Payment",
+		filters={"parent": ["in", dunning_names]},
+		fields=["parent", "sales_invoice", "payment_schedule"],
+	)
+
 	invoices = set()
 	payment_schedule_ids = set()
+	payments_by_dunning = {}
 
-	for dunning in dunnings:
-		for overdue_payment in dunning.overdue_payments:
-			invoices.add(overdue_payment.sales_invoice)
-			if overdue_payment.payment_schedule:
-				payment_schedule_ids.add(overdue_payment.payment_schedule)
+	for op in overdue_payments:
+		invoices.add(op.sales_invoice)
+		if op.payment_schedule:
+			payment_schedule_ids.add(op.payment_schedule)
+		payments_by_dunning.setdefault(op.parent, []).append(op)
 
 	invoice_outstanding_amounts = dict(
 		frappe.get_all(
@@ -210,20 +219,32 @@ def update_linked_dunnings(doc, previous_outstanding_amount):
 		else {}
 	)
 
-	for dunning in dunnings:
+	# Get current status of all dunnings in one query
+	dunning_statuses = dict(
+		frappe.get_all(
+			"Dunning",
+			filters={"name": ["in", dunning_names]},
+			fields=["name", "status"],
+			as_list=True,
+		)
+	)
+
+	for dunning_name in dunning_names:
 		has_outstanding = False
-		for overdue_payment in dunning.overdue_payments:
-			invoice_outstanding = invoice_outstanding_amounts[overdue_payment.sales_invoice]
-			ps_outstanding = ps_outstanding_amounts.get(overdue_payment.payment_schedule, 0)
+		for op in payments_by_dunning.get(dunning_name, []):
+			invoice_outstanding = invoice_outstanding_amounts.get(op.sales_invoice, 0)
+			ps_outstanding = ps_outstanding_amounts.get(op.payment_schedule, 0)
 			has_outstanding = invoice_outstanding > 0 and ps_outstanding > 0
 			if has_outstanding:
 				break
 
 		new_status = "Resolved" if not has_outstanding else "Unresolved"
 
-		if dunning.status != new_status:
-			dunning.status = new_status
-			dunning.save()
+		if dunning_statuses.get(dunning_name) != new_status:
+			# Only load the full doc when a status change is actually needed
+			dunning_doc = frappe.get_doc("Dunning", dunning_name)
+			dunning_doc.status = new_status
+			dunning_doc.save()
 
 
 def get_linked_dunnings_as_per_state(sales_invoice, state):

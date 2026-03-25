@@ -101,6 +101,9 @@ erpnext.PointOfSale.ItemSelector = class {
 		items?.forEach((item) => {
 			const item_html = this.get_item_html(item);
 			this.$items_container.append(item_html);
+			this.$items_container.find('.pos-item-image').last().on('error', function() {
+				cur_pos.item_selector.handle_broken_image(this);
+			});
 		});
 	}
 
@@ -147,9 +150,9 @@ erpnext.PointOfSale.ItemSelector = class {
 						</div>
 						<div class="item-display">
 							<img
-								onerror="cur_pos.item_selector.handle_broken_image(this)"
-								class="item-img" src="${item_image}"
-								alt="${item.item_name}"
+								class="item-img pos-item-image"
+								src="${frappe.utils.escape_html(item_image)}"
+								alt="${frappe.utils.escape_html(item.item_name)}"
 							>
 						</div>`;
 			} else {
@@ -165,7 +168,7 @@ erpnext.PointOfSale.ItemSelector = class {
 				data-batch-no="${escape(batch_no)}" data-uom="${escape(uom)}"
 				data-rate="${escape(price_list_rate || 0)}"
 				data-stock-uom="${escape(item.stock_uom)}"
-				title="${item.item_name}">
+				title="${frappe.utils.escape_html(item.item_name)}">
 
 				${get_item_image_html()}
 

@@ -11,6 +11,7 @@ jobs:
   linters:
     name: linters
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v6
 
@@ -26,6 +27,7 @@ jobs:
   semgrep:
     name: semgrep
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v6
 

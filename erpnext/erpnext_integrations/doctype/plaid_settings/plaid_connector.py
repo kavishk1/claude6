@@ -1,10 +1,25 @@
 # Copyright (c) 2018, Frappe Technologies Pvt. Ltd. and contributors
 # For license information, please see license.txt
 
+import json
+
 import frappe
 import plaid
 from frappe import _
-from plaid.errors import APIError, InvalidRequestError, ItemError
+from plaid.api import plaid_api
+from plaid.model.country_code import CountryCode
+from plaid.model.item_public_token_exchange_request import ItemPublicTokenExchangeRequest
+from plaid.model.link_token_create_request import LinkTokenCreateRequest
+from plaid.model.link_token_create_request_user import LinkTokenCreateRequestUser
+from plaid.model.products import Products
+from plaid.model.transactions_get_request import TransactionsGetRequest
+from plaid.model.transactions_get_request_options import TransactionsGetRequestOptions
+
+PLAID_ENVIRONMENTS = {
+	"sandbox": plaid.Environment.Sandbox,
+	"development": plaid.Environment.Development,
+	"production": plaid.Environment.Production,
+}
 
 
 class PlaidConnector:
@@ -13,76 +28,113 @@ class PlaidConnector:
 		self.settings = frappe.get_single("Plaid Settings")
 		self.products = ["transactions"]
 		self.client_name = frappe.local.site
-		self.client = plaid.Client(
-			client_id=self.settings.plaid_client_id,
-			secret=self.settings.get_password("plaid_secret"),
-			environment=self.settings.plaid_env,
-			api_version="2020-09-14",
+
+		configuration = plaid.Configuration(
+			host=PLAID_ENVIRONMENTS.get(self.settings.plaid_env, plaid.Environment.Sandbox),
+			api_key={
+				"clientId": self.settings.plaid_client_id,
+				"secret": self.settings.get_password("plaid_secret"),
+			},
 		)
+		api_client = plaid.ApiClient(configuration)
+		self.client = plaid_api.PlaidApi(api_client)
 
 	def get_access_token(self, public_token):
 		if public_token is None:
 			frappe.log_error("Plaid: Public token is missing")
-		response = self.client.Item.public_token.exchange(public_token)
+		request = ItemPublicTokenExchangeRequest(public_token=public_token)
+		response = self.client.item_public_token_exchange(request)
 		access_token = response["access_token"]
 		return access_token
 
-	def get_token_request(self, update_mode=False):
+	def get_link_token(self, update_mode=False):
 		country_codes = (
-			["US", "CA", "FR", "IE", "NL", "ES", "GB"]
+			[
+				CountryCode("US"),
+				CountryCode("CA"),
+				CountryCode("FR"),
+				CountryCode("IE"),
+				CountryCode("NL"),
+				CountryCode("ES"),
+				CountryCode("GB"),
+			]
 			if self.settings.enable_european_access
-			else ["US", "CA"]
+			else [CountryCode("US"), CountryCode("CA")]
 		)
-		args = {
+		language = frappe.local.lang if frappe.local.lang in ["en", "fr", "es", "nl"] else "en"
+
+		request_kwargs = {
 			"client_name": self.client_name,
-			# only allow Plaid-supported languages and countries (LAST: Sep-19-2020)
-			"language": frappe.local.lang if frappe.local.lang in ["en", "fr", "es", "nl"] else "en",
+			"language": language,
 			"country_codes": country_codes,
-			"user": {"client_user_id": frappe.generate_hash(frappe.session.user, length=32)},
+			"user": LinkTokenCreateRequestUser(
+				client_user_id=frappe.generate_hash(frappe.session.user, length=32),
+			),
 		}
 
 		if update_mode:
-			args["access_token"] = self.access_token
+			request_kwargs["access_token"] = self.access_token
 		else:
-			args.update(
-				{
-					"client_id": self.settings.plaid_client_id,
-					"secret": self.settings.plaid_secret,
-					"products": self.products,
-				}
-			)
-
-		return args
-
-	def get_link_token(self, update_mode=False):
-		token_request = self.get_token_request(update_mode)
+			request_kwargs["products"] = [Products("transactions")]
 
 		try:
-			response = self.client.LinkToken.create(token_request)
-		except InvalidRequestError:
-			frappe.log_error("Plaid: Invalid request error")
-			frappe.msgprint(_("Please check your Plaid client ID and secret values"))
-		except APIError as e:
-			frappe.log_error("Plaid: Authentication error")
-			frappe.throw(_(str(e)), title=_("Authentication Failed"))
+			request = LinkTokenCreateRequest(**request_kwargs)
+			response = self.client.link_token_create(request)
+		except plaid.ApiException as e:
+			error_response = json.loads(e.body)
+			error_type = error_response.get("error_type", "")
+			if error_type == "INVALID_REQUEST":
+				frappe.log_error("Plaid: Invalid request error")
+				frappe.msgprint(_("Please check your Plaid client ID and secret values"))
+			else:
+				frappe.log_error("Plaid: Authentication error")
+				frappe.throw(
+					_(str(error_response.get("error_message", "Unknown error"))),
+					title=_("Authentication Failed"),
+				)
 		else:
 			return response["link_token"]
 
 	def get_transactions(self, start_date, end_date, account_id=None):
-		kwargs = dict(access_token=self.access_token, start_date=start_date, end_date=end_date)
+		options = TransactionsGetRequestOptions()
 		if account_id:
-			kwargs.update(dict(account_ids=[account_id]))
+			options = TransactionsGetRequestOptions(account_ids=[account_id])
 
 		try:
-			response = self.client.Transactions.get(**kwargs)
+			request = TransactionsGetRequest(
+				access_token=self.access_token,
+				start_date=start_date,
+				end_date=end_date,
+				options=options,
+			)
+			response = self.client.transactions_get(request)
 			transactions = response["transactions"]
+
 			while len(transactions) < response["total_transactions"]:
-				response = self.client.Transactions.get(
-					self.access_token, start_date=start_date, end_date=end_date, offset=len(transactions)
+				request = TransactionsGetRequest(
+					access_token=self.access_token,
+					start_date=start_date,
+					end_date=end_date,
+					options=TransactionsGetRequestOptions(
+						offset=len(transactions),
+						account_ids=[account_id] if account_id else None,
+					),
 				)
+				response = self.client.transactions_get(request)
 				transactions.extend(response["transactions"])
+
 			return transactions
-		except ItemError as e:
-			raise e
-		except Exception:
+		except plaid.ApiException as e:
+			error_response = json.loads(e.body)
+			if error_response.get("error_code") == "ITEM_LOGIN_REQUIRED":
+				raise PlaidItemError(error_response)
 			frappe.log_error("Plaid: Transactions sync error")
+
+
+class PlaidItemError(Exception):
+	"""Raised when a Plaid item requires user attention (e.g., re-authentication)."""
+
+	def __init__(self, error_response):
+		self.code = error_response.get("error_code")
+		self.message = error_response.get("error_message", "")
+		super().__init__(self.message)

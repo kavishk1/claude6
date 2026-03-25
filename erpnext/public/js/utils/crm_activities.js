@@ -75,7 +75,7 @@ erpnext.utils.CRMActivities = class CRMActivities {
 			// hide summary field
 			$(composer.dialog.get_field("summary").wrapper).closest(".form-section").hide();
 		};
-		$(".new-task-btn").click(_create_task);
+		$(".new-task-btn").off("click").on("click", _create_task);
 	}
 
 	create_event() {
@@ -90,7 +90,7 @@ erpnext.utils.CRMActivities = class CRMActivities {
 			composer.dialog.get_field("interaction_type").set_value("Event");
 			$(composer.dialog.get_field("interaction_type").wrapper).hide();
 		};
-		$(".new-event-btn").click(_create_event);
+		$(".new-event-btn").off("click").on("click", _create_event);
 	}
 
 	async update_status(input_field, doctype) {

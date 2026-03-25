@@ -33,7 +33,7 @@ function setup_timezone_selector() {
 		if (timezone == local_timezone) {
 			opt.selected = true;
 		}
-		opt.innerHTML = timezone;
+		opt.textContent = timezone;
 		timezones_element.appendChild(opt);
 	});
 }
@@ -70,7 +70,7 @@ function on_date_or_timezone_select() {
 	window.selected_timezone = timezone.value;
 	update_time_slots(date_picker.value, timezone.value);
 	let lead_text = document.getElementById("lead-text");
-	lead_text.innerHTML = __("Select Time");
+	lead_text.textContent = __("Select Time");
 }
 
 async function get_time_slots(date, timezone) {
@@ -92,7 +92,7 @@ async function update_time_slots(selected_date, selected_timezone) {
 	clear_time_slots();
 	if (window.slots.length <= 0) {
 		let message_div = document.createElement("p");
-		message_div.innerHTML = __("There are no slots available on this date");
+		message_div.textContent = __("There are no slots available on this date");
 		timeslot_container.appendChild(message_div);
 		return;
 	}
@@ -187,8 +187,8 @@ function setup_details_page() {
 	let date_container = document.getElementsByClassName("date-span")[0];
 	let time_container = document.getElementsByClassName("time-span")[0];
 	setup_search_params();
-	date_container.innerHTML = moment(window.selected_date).format("MMM Do YYYY");
-	time_container.innerHTML = moment(window.selected_time, "HH:mm:ss").format("LT");
+	date_container.textContent = moment(window.selected_date).format("MMM Do YYYY");
+	time_container.textContent = moment(window.selected_time, "HH:mm:ss").format("LT");
 }
 
 function setup_search_params() {

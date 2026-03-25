@@ -730,7 +730,7 @@ erpnext.PointOfSale.Controller = class {
 					this.edit_item_details_of(item_row);
 			}
 		} catch (error) {
-			console.log(error);
+			frappe.throw(error.message);
 		} finally {
 			frappe.dom.unfreeze();
 			return item_row; // eslint-disable-line no-unsafe-finally
@@ -898,7 +898,7 @@ erpnext.PointOfSale.Controller = class {
 				this.item_details.toggle_item_details_section(null);
 				frappe.dom.unfreeze();
 			})
-			.catch((e) => console.log(e));
+			.catch((e) => frappe.throw(e.message));
 	}
 
 	async save_and_checkout() {

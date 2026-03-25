@@ -39,21 +39,18 @@ frappe.ready(function () {
 	});
 
 	var reload_items = function (item_status, item, $btn) {
-		$.ajax({
-			method: "GET",
-			url: "/",
-			dataType: "json",
-			data: {
-				cmd: "erpnext.templates.pages.projects.get_" + item + "_html",
+		frappe.call({
+			method: "erpnext.templates.pages.projects.get_" + item + "_html",
+			args: {
 				project: "{{ doc.name }}",
 				item_status: item_status,
 			},
-			success: function (data) {
-				if (typeof data.message == "undefined") {
+			callback: function (r) {
+				if (typeof r.message == "undefined") {
 					$(".project-" + item).html("No " + item_status + " " + item);
 					$(".more-" + item).toggle(false);
 				}
-				$(".project-" + item).html(data.message);
+				$(".project-" + item).html(r.message);
 				$(".more-" + item).toggle(true);
 
 				// update status
@@ -74,19 +71,16 @@ frappe.ready(function () {
 				? "completed"
 				: "open";
 		}
-		$.ajax({
-			method: "GET",
-			url: "/",
-			dataType: "json",
-			data: {
-				cmd: "erpnext.templates.pages.projects.get_" + item + "_html",
+		frappe.call({
+			method: "erpnext.templates.pages.projects.get_" + item + "_html",
+			args: {
 				project: "{{ doc.name }}",
 				start: start,
 				item_status: item_status,
 			},
-			success: function (data) {
-				$(data.message).appendTo(".project-" + item);
-				if (typeof data.message == "undefined") {
+			callback: function (r) {
+				$(r.message).appendTo(".project-" + item);
+				if (typeof r.message == "undefined") {
 					$(".more-" + item).toggle(false);
 				}
 				start = start + 10;

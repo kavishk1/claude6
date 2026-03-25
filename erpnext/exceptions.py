@@ -28,3 +28,51 @@ class MandatoryAccountDimensionError(frappe.ValidationError):
 
 class ReportingCurrencyExchangeNotFoundError(frappe.ValidationError):
 	pass
+
+
+# controllers - accounts
+class AccountMissingError(frappe.ValidationError):
+	pass
+
+
+class InvalidQtyError(frappe.ValidationError):
+	pass
+
+
+class OverBillingError(frappe.ValidationError):
+	pass
+
+
+class OverAllowanceError(frappe.ValidationError):
+	pass
+
+
+# controllers - stock
+class BatchExpiredError(frappe.ValidationError):
+	pass
+
+
+class StockOverReturnError(frappe.ValidationError):
+	pass
+
+
+# controllers - quality inspection
+class QualityInspectionRequiredError(frappe.ValidationError):
+	pass
+
+
+class QualityInspectionRejectedError(frappe.ValidationError):
+	pass
+
+
+class QualityInspectionNotSubmittedError(frappe.ValidationError):
+	pass
+
+
+# controllers - items
+class ItemVariantExistsError(frappe.ValidationError):
+	pass
+
+
+class InvalidItemAttributeValueError(frappe.ValidationError):
+	pass

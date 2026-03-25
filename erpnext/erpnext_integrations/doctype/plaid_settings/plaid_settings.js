@@ -120,7 +120,6 @@ erpnext.integrations.plaidLink = class plaidLink {
 				"There was an issue connecting to Plaid's authentication server. Check browser console for more information"
 			)
 		);
-		console.log(error);
 	}
 
 	plaid_success(token, response) {

@@ -1502,8 +1502,8 @@ class InitSQLProceduresForAR:
 		if self.allocate_procedure_name not in existing_procedures:
 			frappe.db.sql(self.allocate_procedure_sql)
 
-		frappe.db.sql(f"drop table if exists `{self._voucher_balance_name}`")
+		frappe.db.sql("drop table if exists `{name}`".format(name=self._voucher_balance_name))
 		frappe.db.sql(self._voucher_balance_definition)
 
-		frappe.db.sql(f"drop table if exists `{self._row_def_table_name}`")
+		frappe.db.sql("drop table if exists `{name}`".format(name=self._row_def_table_name))
 		frappe.db.sql(self._row_def_table_definition)

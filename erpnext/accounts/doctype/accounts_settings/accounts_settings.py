@@ -189,8 +189,8 @@ class AccountsSettings(Document):
 	def drop_ar_sql_procedures(self):
 		from erpnext.accounts.report.accounts_receivable.accounts_receivable import InitSQLProceduresForAR
 
-		frappe.db.sql(f"drop procedure if exists {InitSQLProceduresForAR.init_procedure_name}")
-		frappe.db.sql(f"drop procedure if exists {InitSQLProceduresForAR.allocate_procedure_name}")
+		frappe.db.sql("drop procedure if exists {name}".format(name=InitSQLProceduresForAR.init_procedure_name))
+		frappe.db.sql("drop procedure if exists {name}".format(name=InitSQLProceduresForAR.allocate_procedure_name))
 
 
 def toggle_accounting_dimension_sections(hide):

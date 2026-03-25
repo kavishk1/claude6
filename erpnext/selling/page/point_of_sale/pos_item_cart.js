@@ -496,7 +496,7 @@ erpnext.PointOfSale.ItemCart = class {
 	get_customer_image() {
 		const { customer, image } = this.customer_info || {};
 		if (image) {
-			return `<div class="customer-image"><img src="${image}" alt="${image}""></div>`;
+			return `<div class="customer-image"><img src="${frappe.utils.escape_html(image)}" alt="${frappe.utils.escape_html(customer || '')}"></div>`;
 		} else {
 			return `<div class="customer-image customer-abbr">${frappe.get_abbr(customer)}</div>`;
 		}
@@ -681,14 +681,18 @@ erpnext.PointOfSale.ItemCart = class {
 			if (!me.hide_images && image) {
 				return `
 					<div class="item-image">
-						<img
-							onerror="cur_pos.cart.handle_broken_image(this)"
-							src="${image}" alt="${frappe.get_abbr(item_name)}"">
+						<img class="cart-item-img"
+							src="${frappe.utils.escape_html(image)}"
+							alt="${frappe.get_abbr(item_name)}">
 					</div>`;
 			} else {
 				return `<div class="item-image item-abbr">${frappe.get_abbr(item_name)}</div>`;
 			}
 		}
+
+		$item_to_update.find('.cart-item-img').on('error', function() {
+			me.handle_broken_image(this);
+		});
 	}
 
 	handle_broken_image($img) {

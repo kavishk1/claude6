@@ -12,6 +12,7 @@ jobs:
   regenerate-pot-file:
     name: Regenerate POT file
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -41,4 +42,4 @@ jobs:
           env:
             GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
             BASE_BRANCH: ${{ matrix.branch }}
-            PR_REVIEWER: barredterra # change to your GitHub username if you copied this file
+            PR_REVIEWER: frappe/erpnext-maintainers

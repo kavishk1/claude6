@@ -134,13 +134,14 @@ erpnext.PointOfSale.ItemDetails = class {
 		this.$item_description.html(get_description_html());
 		this.$item_price.html(format_currency(price_list_rate, this.currency));
 		if (!this.hide_images && image) {
-			this.$item_image.html(
-				`<img
-					onerror="cur_pos.item_details.handle_broken_image(this)"
-					class="h-full" src="${image}"
-					alt="${frappe.get_abbr(item_name)}"
-					style="object-fit: cover;">`
-			);
+			this.$item_image.empty();
+			const img = document.createElement("img");
+			img.className = "h-full";
+			img.src = image;
+			img.alt = frappe.get_abbr(item_name);
+			img.style.objectFit = "cover";
+			img.addEventListener("error", () => this.handle_broken_image(img));
+			this.$item_image.append(img);
 		} else {
 			this.$item_image.html(`<div class="item-abbr">${frappe.get_abbr(item_name)}</div>`);
 		}

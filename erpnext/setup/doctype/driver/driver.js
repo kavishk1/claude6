@@ -30,8 +30,6 @@ frappe.ui.form.on("Driver", {
 			.then((r) => {
 				frappe.model.set_value(cdt, cdn, "address", r.name);
 			})
-			.catch((err) => {
-				console.log(err);
-			});
+			.catch(() => {});
 	},
 });

@@ -742,6 +742,7 @@ def make_payment_request(**args):
 		for dimension in get_accounting_dimensions():
 			pr.update({dimension: ref_doc.get(dimension)})
 
+		# Permission already checked at function entry via frappe.has_permission()
 		if frappe.db.get_single_value("Accounts Settings", "create_pr_in_draft_status", cache=True):
 			pr.insert(ignore_permissions=True)
 		if args.submit_doc:
@@ -957,6 +958,7 @@ def resend_payment_email(docname: str):
 def make_payment_entry(docname: str):
 	doc = frappe.get_doc("Payment Request", docname)
 	doc.check_permission("read")
+	frappe.has_permission("Payment Entry", "create", throw=True)
 	return doc.create_payment_entry(submit=False).as_dict()
 
 

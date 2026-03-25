@@ -16,13 +16,14 @@ jobs:
   stable-release:
     name: Release
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
         version: ["15", "16"]
 
     steps:
-      - uses: octokit/request-action@v2.x
+      - uses: octokit/request-action@v3
         with:
           route: POST /repos/{owner}/{repo}/pulls
           owner: frappe

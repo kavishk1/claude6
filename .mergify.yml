@@ -62,12 +62,13 @@ pull_request_rules:
   - name: Automatic merge on CI success and review
     conditions:
       - status-success=linters
-      - status-success=Sider
-      - status-success=Semantic Pull Request
+      - status-success=Check Commit Titles
       - status-success=Patch Test
       - status-success=Python Unit Tests (1)
       - status-success=Python Unit Tests (2)
       - status-success=Python Unit Tests (3)
+      - status-success=Python Unit Tests (4)
+      - status-success=semgrep
       - label!=dont-merge
       - label!=squash
       - "#approved-reviews-by>=1"
@@ -77,11 +78,13 @@ pull_request_rules:
   - name: Automatic squash on CI success and review
     conditions:
       - status-success=linters
-      - status-success=Sider
+      - status-success=Check Commit Titles
       - status-success=Patch Test
       - status-success=Python Unit Tests (1)
       - status-success=Python Unit Tests (2)
       - status-success=Python Unit Tests (3)
+      - status-success=Python Unit Tests (4)
+      - status-success=semgrep
       - label!=dont-merge
       - label=squash
       - "#approved-reviews-by>=1"

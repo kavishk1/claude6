@@ -57,7 +57,7 @@ class SupplierScorecardPeriod(Document):
 	def calculate_variables(self):
 		for var in self.variables:
 			if "." in var.path:
-				method_to_call = import_string_path(var.path)
+				method_to_call = frappe.get_attr(var.path)
 				var.value = method_to_call(self)
 			else:
 				method_to_call = getattr(variable_functions, var.path)
@@ -117,14 +117,6 @@ class SupplierScorecardPeriod(Document):
 					my_eval_statement = my_eval_statement.replace("{" + var.param_name + "}", "0.0")
 
 		return my_eval_statement
-
-
-def import_string_path(path):
-	components = path.split(".")
-	mod = __import__(components[0])
-	for comp in components[1:]:
-		mod = getattr(mod, comp)
-	return mod
 
 
 def make_supplier_scorecard(source_name, target_doc=None):

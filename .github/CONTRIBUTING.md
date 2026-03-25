@@ -34,3 +34,88 @@ If your issue is not clear or does not meet the guidelines, then it will be clos
 ### What if my Issue is closed
 
 Don't worry, take the feedback, supply the correct information and re-open it!
+
+---
+
+## Developer Guidelines
+
+### Error Handling Patterns
+
+ERPNext uses a consistent set of error handling patterns. When contributing code, follow these conventions:
+
+#### 1. Validation Errors (use `frappe.throw`)
+
+For user-facing validation errors that should stop execution, always use `frappe.throw()` with a translated message and, where appropriate, a custom exception class:
+
+```python
+# Standard validation error
+frappe.throw(_("Posting Date is required"), title=_("Missing Field"))
+
+# With a custom exception class (preferred for programmatic handling)
+frappe.throw(
+    _("Row #{0}: {1} is not a valid account").format(row.idx, row.account),
+    exc=InvalidAccountError,
+)
+```
+
+**Do not** use `raise frappe.ValidationError(...)` directly — always go through `frappe.throw()`.
+
+#### 2. Non-blocking Warnings (use `frappe.msgprint`)
+
+For warnings that should inform the user but not stop execution:
+
+```python
+frappe.msgprint(
+    _("No items found matching the given criteria"),
+    indicator="orange",
+    alert=True,
+)
+```
+
+#### 3. Silent Failures (avoid)
+
+Do not silently return `None` or an empty value when an error condition is met. Either throw an error or log a warning:
+
+```python
+# Bad - silent failure
+if not account:
+    return
+
+# Good - explicit error
+if not account:
+    frappe.throw(_("Account is required to proceed"))
+
+# Good - log if non-critical
+if not account:
+    frappe.log_error("Expected account was not found", title="Missing Account")
+```
+
+#### 4. Exception Logging
+
+For unexpected exceptions in background jobs or integrations, use `frappe.log_error()`:
+
+```python
+try:
+    sync_external_service()
+except Exception:
+    frappe.log_error("External service sync failed")
+```
+
+#### SQL Query Patterns
+
+Always use parameterized queries. Never use f-strings or `.format()` to interpolate **values** into SQL:
+
+```python
+# Good - parameterized values
+frappe.db.sql("SELECT name FROM `tabItem` WHERE item_code = %s", item_code)
+
+# Good - QueryBuilder (preferred for complex queries)
+Item = frappe.qb.DocType("Item")
+query = frappe.qb.from_(Item).select(Item.name).where(Item.item_code == item_code)
+
+# Acceptable - .format() for trusted internal table/field names only
+frappe.db.sql("DELETE FROM `tab{doctype}` WHERE company = %s".format(doctype=doctype), company)
+
+# Bad - f-string SQL (never use)
+frappe.db.sql(f"SELECT * FROM `tabItem` WHERE name = '{name}'")
+```

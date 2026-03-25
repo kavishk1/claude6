@@ -17,6 +17,12 @@ from erpnext.accounts.general_ledger import (
 )
 from erpnext.accounts.utils import cancel_exchange_gain_loss_journal, get_fiscal_year
 from erpnext.controllers.accounts_controller import AccountsController
+from erpnext.controllers.quality_inspection_controller import (
+	QualityInspectionMixin,
+	QualityInspectionNotSubmittedError,
+	QualityInspectionRejectedError,
+	QualityInspectionRequiredError,
+)
 from erpnext.controllers.sales_and_purchase_return import (
 	available_serial_batch_for_return,
 	filter_serial_batches,
@@ -37,23 +43,11 @@ from erpnext.stock.doctype.serial_and_batch_bundle.serial_and_batch_bundle impor
 from erpnext.stock.stock_ledger import get_items_to_be_repost
 
 
-class QualityInspectionRequiredError(frappe.ValidationError):
-	pass
-
-
-class QualityInspectionRejectedError(frappe.ValidationError):
-	pass
-
-
-class QualityInspectionNotSubmittedError(frappe.ValidationError):
-	pass
-
-
 class BatchExpiredError(frappe.ValidationError):
 	pass
 
 
-class StockController(AccountsController):
+class StockController(QualityInspectionMixin, AccountsController):
 	def validate(self):
 		super().validate()
 
@@ -532,10 +526,11 @@ class StockController(AccountsController):
 			if (
 				row.get(field)
 				and (
-					qty_field == "qty"
-					and not row.get("return_qty_from_rejected_warehouse")
-					or qty_field == "rejected_qty"
-					and (row.get("return_qty_from_rejected_warehouse") or row.get("rejected_warehouse"))
+					(qty_field == "qty" and not row.get("return_qty_from_rejected_warehouse"))
+					or (
+						qty_field == "rejected_qty"
+						and (row.get("return_qty_from_rejected_warehouse") or row.get("rejected_warehouse"))
+					)
 				)
 				and not row.get("use_serial_batch_fields")
 				and not row.get(bundle_field)
@@ -1032,7 +1027,7 @@ class StockController(AccountsController):
 				"voucher_type": self.doctype,
 				"voucher_no": self.name,
 				"voucher_detail_no": d.name,
-				"actual_qty": (self.docstatus == 1 and 1 or -1) * flt(d.get("stock_qty")),
+				"actual_qty": ((self.docstatus == 1 and 1) or -1) * flt(d.get("stock_qty")),
 				"stock_uom": frappe.get_cached_value(
 					"Item", args.get("item_code") or d.get("item_code"), "stock_uom"
 				),
@@ -1170,18 +1165,14 @@ class StockController(AccountsController):
 			]:
 				if (
 					(
-						sl_dict.actual_qty > 0
-						and not self.get("is_return")
-						or sl_dict.actual_qty < 0
-						and self.get("is_return")
+						(sl_dict.actual_qty > 0 and not self.get("is_return"))
+						or (sl_dict.actual_qty < 0 and self.get("is_return"))
 					)
 					and self.doctype in ["Purchase Invoice", "Purchase Receipt", "Stock Entry"]
 				) or (
 					(
-						sl_dict.actual_qty < 0
-						and not self.get("is_return")
-						or sl_dict.actual_qty > 0
-						and self.get("is_return")
+						(sl_dict.actual_qty < 0 and not self.get("is_return"))
+						or (sl_dict.actual_qty > 0 and self.get("is_return"))
 					)
 					and self.doctype in ["Sales Invoice", "Delivery Note", "Stock Entry"]
 				):
@@ -1344,11 +1335,7 @@ class StockController(AccountsController):
 	def make_gl_entries_on_cancel(self, from_repost=False):
 		if not from_repost:
 			cancel_exchange_gain_loss_journal(frappe._dict(doctype=self.doctype, name=self.name))
-		if frappe.db.sql(
-			"""select name from `tabGL Entry` where voucher_type=%s
-			and voucher_no=%s""",
-			(self.doctype, self.name),
-		):
+		if frappe.db.exists("GL Entry", {"voucher_type": self.doctype, "voucher_no": self.name}):
 			self.make_gl_entries()
 
 	def get_serialized_items(self):
@@ -1407,93 +1394,9 @@ class StockController(AccountsController):
 			update_modified,
 		)
 
-	def validate_inspection(self):
-		"""Checks if quality inspection is set/ is valid for Items that require inspection."""
-		inspection_fieldname_map = {
-			"Purchase Receipt": "inspection_required_before_purchase",
-			"Purchase Invoice": "inspection_required_before_purchase",
-			"Subcontracting Receipt": "inspection_required_before_purchase",
-			"Sales Invoice": "inspection_required_before_delivery",
-			"Delivery Note": "inspection_required_before_delivery",
-		}
-		inspection_required_fieldname = inspection_fieldname_map.get(self.doctype)
-
-		# return if inspection is not required on document level
-		if (
-			(not inspection_required_fieldname and self.doctype != "Stock Entry")
-			or (self.doctype == "Stock Entry" and not self.inspection_required)
-			or (self.doctype in ["Sales Invoice", "Purchase Invoice"] and not self.update_stock)
-		):
-			return
-
-		for row in self.get("items"):
-			qi_required = False
-			if inspection_required_fieldname and frappe.get_cached_value(
-				"Item", row.item_code, inspection_required_fieldname
-			):
-				qi_required = True
-			elif self.doctype == "Stock Entry" and row.t_warehouse:
-				qi_required = True  # inward stock needs inspection
-
-			if row.get("type") or row.get("is_legacy_scrap_item"):
-				continue
-
-			if qi_required:  # validate row only if inspection is required on item level
-				if self.doctype in [
-					"Purchase Receipt",
-					"Purchase Invoice",
-					"Sales Invoice",
-					"Delivery Note",
-				] and frappe.get_single_value(
-					"Stock Settings", "allow_to_make_quality_inspection_after_purchase_or_delivery"
-				):
-					return
-
-				self.validate_qi_presence(row)
-				if self.docstatus == 1:
-					self.validate_qi_submission(row)
-					self.validate_qi_rejection(row)
-
-	def validate_qi_presence(self, row):
-		"""Check if QI is present on row level. Warn on save and stop on submit if missing."""
-		if not row.quality_inspection:
-			msg = _("Row #{0}: Quality Inspection is required for Item {1}").format(
-				row.idx, frappe.bold(row.item_code)
-			)
-			if self.docstatus == 1:
-				frappe.throw(msg, title=_("Inspection Required"), exc=QualityInspectionRequiredError)
-			else:
-				frappe.msgprint(msg, title=_("Inspection Required"), indicator="blue")
-
-	def validate_qi_submission(self, row):
-		"""Check if QI is submitted on row level, during submission"""
-		action = frappe.get_single_value("Stock Settings", "action_if_quality_inspection_is_not_submitted")
-		qa_docstatus = frappe.db.get_value("Quality Inspection", row.quality_inspection, "docstatus")
-
-		if qa_docstatus != 1:
-			link = frappe.utils.get_link_to_form("Quality Inspection", row.quality_inspection)
-			msg = _("Row #{0}: Quality Inspection {1} is not submitted for the item: {2}").format(
-				row.idx, link, row.item_code
-			)
-			if action == "Stop":
-				frappe.throw(msg, title=_("Inspection Submission"), exc=QualityInspectionNotSubmittedError)
-			else:
-				frappe.msgprint(msg, alert=True, indicator="orange")
-
-	def validate_qi_rejection(self, row):
-		"""Check if QI is rejected on row level, during submission"""
-		action = frappe.get_single_value("Stock Settings", "action_if_quality_inspection_is_rejected")
-		qa_status = frappe.db.get_value("Quality Inspection", row.quality_inspection, "status")
-
-		if qa_status == "Rejected":
-			link = frappe.utils.get_link_to_form("Quality Inspection", row.quality_inspection)
-			msg = _("Row #{0}: Quality Inspection {1} was rejected for item {2}").format(
-				row.idx, link, row.item_code
-			)
-			if action == "Stop":
-				frappe.throw(msg, title=_("Inspection Rejected"), exc=QualityInspectionRejectedError)
-			else:
-				frappe.msgprint(msg, alert=True, indicator="orange")
+	# validate_inspection, validate_qi_presence, validate_qi_submission,
+	# validate_qi_rejection — moved to QualityInspectionMixin
+	# in erpnext/controllers/quality_inspection_controller.py
 
 	def update_blanket_order(self):
 		blanket_orders = list(set([d.blanket_order for d in self.items if d.blanket_order]))

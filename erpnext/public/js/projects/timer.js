@@ -172,4 +172,8 @@ erpnext.timesheet.control_timer = function (frm, dialog, row, timestamp = 0) {
 		$btn_complete.hide();
 		$btn_start.show();
 	}
+
+	dialog.$wrapper.on('hidden.bs.modal', function() {
+		reset();
+	});
 };

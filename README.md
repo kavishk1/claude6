@@ -119,6 +119,15 @@ Wait for a couple of minutes for ERPNext site to be created or check `create-sit
 See [Frappe Docker](https://github.com/frappe/frappe_docker/blob/main/docs/01-getting-started/03-arm64.md) for ARM based docker setup
 
 
+## Requirements
+
+| Component | Version |
+|-----------|---------|
+| Python | >= 3.14 |
+| Node.js | 24 |
+| MariaDB | >= 11.4 |
+| Frappe Framework | >= 17.0.0-dev |
+
 ## Development Setup
 ### Manual Install
 

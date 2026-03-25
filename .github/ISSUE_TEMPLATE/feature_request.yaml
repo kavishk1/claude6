@@ -1,0 +1,76 @@
+name: Feature Request
+description: Suggest an idea to improve ERPNext
+labels: ["feature-request"]
+
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Welcome to ERPNext issue tracker! Before creating a feature request, please note:
+
+        1. Use the search function to check for existing requests. Duplicates will be closed.
+        2. Be as detailed as possible — the better you describe the feature, the more likely it gets built.
+        3. We prioritize development based on product goals. If you need a feature urgently, consider:
+            - [Certified ERPNext partners](https://erpnext.com/partners)
+            - [Developer community on ERPNext forums](https://discuss.frappe.io/c/framework/5)
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Is your feature request related to a problem?
+      description: A clear description of the problem. E.g. "I'm always frustrated when [...]"
+      placeholder: Describe the problem this feature would solve.
+    validations:
+      required: true
+
+  - type: textarea
+    id: solution
+    attributes:
+      label: Describe the solution you'd like
+      description: A clear description of what you want to happen.
+      placeholder: Describe your proposed solution.
+    validations:
+      required: true
+
+  - type: dropdown
+    id: module
+    attributes:
+      label: Module
+      description: Select the module this feature relates to.
+      multiple: true
+      options:
+        - accounts
+        - stock
+        - buying
+        - selling
+        - ecommerce
+        - manufacturing
+        - HR
+        - projects
+        - support
+        - CRM
+        - assets
+        - integrations
+        - quality
+        - regional
+        - portal
+        - other
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Describe alternatives you've considered
+      description: Any alternative solutions or workarounds you've tried.
+      placeholder: Describe alternatives or workarounds.
+    validations:
+      required: false
+
+  - type: textarea
+    id: additional
+    attributes:
+      label: Additional context
+      description: Add any other context, screenshots, or mockups about the feature request.
+    validations:
+      required: false

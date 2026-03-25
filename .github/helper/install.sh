@@ -52,6 +52,7 @@ fi
 
 install_whktml() {
     wget -O /tmp/wkhtmltox.deb https://github.com/wkhtmltopdf/packaging/releases/download/0.12.6.1-2/wkhtmltox_0.12.6.1-2.jammy_amd64.deb
+    echo "ee88d74834bdec650f7432c7d3ef1c981e42ae7a762a75a01f7f5da59abc18d5  /tmp/wkhtmltox.deb" | sha256sum -c -
     sudo apt install /tmp/wkhtmltox.deb
 
 }

@@ -89,7 +89,7 @@ def create_contacts(contacts, organization=None, link_doctype=None, link_docname
 
 		link_doc(contact, link_doctype, link_docname)
 
-		contact.save(ignore_permissions=True)
+		contact.save()
 
 
 def create_address(doctype, docname, address):
@@ -121,7 +121,7 @@ def create_address(doctype, docname, address):
 		else:
 			address = frappe.get_doc("Address", _address)
 			link_doc(address, doctype, docname)
-			address.save(ignore_permissions=True)
+			address.save()
 			return address.name
 	except Exception:
 		frappe.log_error(frappe.get_traceback(), f"Error while creating address for {docname}")
@@ -152,15 +152,15 @@ def contact_exists(email, mobile_no):
 
 @frappe.whitelist()
 def create_customer(customer_data: dict | None = None):
+	frappe.has_permission("Customer", "create", throw=True)
+
 	if not customer_data:
 		customer_data = frappe.form_dict
 
 	try:
 		customer_name = frappe.db.exists("Customer", {"customer_name": customer_data.get("customer_name")})
 		if not customer_name:
-			customer = frappe.get_doc({"doctype": "Customer", **customer_data}).insert(
-				ignore_permissions=True
-			)
+			customer = frappe.get_doc({"doctype": "Customer", **customer_data}).insert()
 			customer_name = customer.name
 
 		contacts = json.loads(customer_data.get("contacts"))

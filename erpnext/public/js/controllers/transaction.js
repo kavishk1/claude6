@@ -522,7 +522,6 @@ erpnext.TransactionController = class TransactionController extends erpnext.taxe
 					});
 					return;
 				}
-				console.log(selected);
 				dialog.hide();
 				let me = this;
 				const payment_request_type = ["Sales Order", "Sales Invoice"].includes(this.frm.doc.doctype)
@@ -2343,11 +2342,10 @@ erpnext.TransactionController = class TransactionController extends erpnext.taxe
 					}
 
 					if (key !== "free_item_data") {
-						if (
-							child.apply_rule_on_other_items &&
-							JSON.parse(child.apply_rule_on_other_items).length
-						) {
-							if (!JSON.parse(child.apply_rule_on_other_items).includes(child.item_code)) {
+						if (child.apply_rule_on_other_items) {
+							let other_items = [];
+							try { other_items = JSON.parse(child.apply_rule_on_other_items); } catch { other_items = []; }
+							if (other_items.length && !other_items.includes(child.item_code)) {
 								continue;
 							}
 						}
@@ -2372,8 +2370,9 @@ erpnext.TransactionController = class TransactionController extends erpnext.taxe
 			if (child.free_item_data && child.free_item_data.length > 0) {
 				this.apply_product_discount(child);
 			}
-
-			if (child.apply_rule_on_other_items && JSON.parse(child.apply_rule_on_other_items).length) {
+			let rule_items = [];
+			try { rule_items = JSON.parse(child.apply_rule_on_other_items); } catch { rule_items = []; }
+			if (child.apply_rule_on_other_items && rule_items.length) {
 				items_rule_dict[child.name] = child;
 			}
 		}
@@ -2389,10 +2388,12 @@ erpnext.TransactionController = class TransactionController extends erpnext.taxe
 		for (var k in args) {
 			let data = args[k];
 
-			if (data && data.apply_rule_on_other_items && JSON.parse(data.apply_rule_on_other_items)) {
+			let parsed_other_items = [];
+			try { parsed_other_items = JSON.parse(data.apply_rule_on_other_items); } catch { parsed_other_items = []; }
+			if (data && data.apply_rule_on_other_items && parsed_other_items.length) {
 				fields.push(frappe.scrub(data.pricing_rule_for));
 				me.frm.doc.items.forEach((d) => {
-					if (JSON.parse(data.apply_rule_on_other_items).includes(d[data.apply_rule_on])) {
+					if (parsed_other_items.includes(d[data.apply_rule_on])) {
 						for (var k in data) {
 							if (
 								fields.includes(k) &&

@@ -364,7 +364,11 @@ erpnext.taxes_and_totals = class TaxesAndTotals extends erpnext.payments {
 
 		if (item_tax_map && cint(frappe.defaults.get_default("add_taxes_from_item_tax_template"))) {
 			if (typeof item_tax_map == "string") {
-				item_tax_map = JSON.parse(item_tax_map);
+				try {
+					item_tax_map = JSON.parse(item_tax_map);
+				} catch {
+					item_tax_map = {};
+				}
 			}
 
 			$.each(item_tax_map, function (tax, rate) {
@@ -516,7 +520,12 @@ erpnext.taxes_and_totals = class TaxesAndTotals extends erpnext.payments {
 	}
 
 	_load_item_tax_rate(item_tax_rate) {
-		return item_tax_rate ? JSON.parse(item_tax_rate) : {};
+		if (!item_tax_rate) return {};
+		try {
+			return JSON.parse(item_tax_rate);
+		} catch {
+			return {};
+		}
 	}
 
 	get_current_tax_amount(item, tax, item_tax_map) {

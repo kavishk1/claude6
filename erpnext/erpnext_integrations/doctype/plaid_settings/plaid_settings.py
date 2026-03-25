@@ -8,9 +8,11 @@ from frappe import _
 from frappe.desk.doctype.tag.tag import add_tag
 from frappe.model.document import Document
 from frappe.utils import add_months, formatdate, getdate, sbool, today
-from plaid.errors import ItemError
 
-from erpnext.erpnext_integrations.doctype.plaid_settings.plaid_connector import PlaidConnector
+from erpnext.erpnext_integrations.doctype.plaid_settings.plaid_connector import (
+	PlaidConnector,
+	PlaidItemError,
+)
 
 
 class PlaidSettings(Document):
@@ -245,7 +247,7 @@ def get_transactions(bank, bank_account=None, start_date=None, end_date=None):
 	transactions = []
 	try:
 		transactions = plaid.get_transactions(start_date=start_date, end_date=end_date, account_id=account_id)
-	except ItemError as e:
+	except PlaidItemError as e:
 		if e.code == "ITEM_LOGIN_REQUIRED":
 			msg = _("There was an error syncing transactions.") + " "
 			msg += _("Please refresh or reset the Plaid linking of the Bank {}.").format(bank) + " "
@@ -271,7 +273,7 @@ def new_bank_transaction(transaction):
 	if transaction["category"]:
 		try:
 			tags += transaction["category"]
-			tags += [f'Plaid Cat. {transaction["category_id"]}']
+			tags += [f"Plaid Cat. {transaction['category_id']}"]
 		except KeyError:
 			pass
 

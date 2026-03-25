@@ -11,8 +11,23 @@
   "bugs": {
     "url": "https://github.com/frappe/erpnext/issues"
   },
-  "devDependencies": {},
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.17.0",
+    "@vitest/coverage-v8": "^3.0.0",
+    "globals": "^15.14.0",
+    "jsdom": "^25.0.0",
+    "typescript": "^6.0.2",
+    "vitest": "^3.0.0"
+  },
   "dependencies": {
     "onscan.js": "^1.5.2"
+  },
+  "comments": {
+    "onscan.js": "unmaintained (6+ years); used in POS barcode scanning. Consider replacing with Web Serial API or custom implementation."
   }
 }
