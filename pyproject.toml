@@ -23,7 +23,7 @@ dependencies = [
 
     # integration dependencies
     "googlemaps~=4.10.0",
-    "plaid-python~=38.4.0",
+    "plaid-python>=38.4,<40.1",
     "python-youtube~=0.9.8",
 
     # Not used directly - required by PyQRCode for PNG generation
